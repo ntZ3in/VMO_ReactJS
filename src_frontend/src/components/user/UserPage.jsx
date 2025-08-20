@@ -1,0 +1,348 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import ParkingLotCard from "./ParkingLotCard";
+import ParkingSlotsView from "./ParkingSlotsView";
+import ReservationCard from "./ReservationCard";
+import AddHoursModal from "./AddHoursModal";
+import ProfilePage from "./ProfilePage";
+import FilterBar from "./FilterBar";
+import Layout from "../layout/Layout";
+import "../../styles/user/user.css";
+
+function UserPage({
+  currentUser,
+  parkingLots = [],
+  selectedParkingLot,
+  userReservations = [],
+  onReserveSlot,
+  onLogout,
+  notification,
+  isLoading,
+  onUpdateProfile,
+  onSelectParkingLot
+}) {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // States
+  const [searchTerm, setSearchTerm] = useState("");
+  const [viewMode, setViewMode] = useState("lots"); // "lots" or "slots"
+  const [currentLot, setCurrentLot] = useState(null);
+  const [favorites, setFavorites] = useState([]);
+  const [showAddHoursModal, setShowAddHoursModal] = useState(false);
+  const [selectedReservation, setSelectedReservation] = useState(null);
+  const [reservedSlot, setReservedSlot] = useState(null);
+  const [countdown, setCountdown] = useState(0);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [zoneFilter, setZoneFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("name");
+
+  // Navigation helpers
+  const handleGoToProfile = () => navigate('/user/profile');
+  const handleBackToParkingLots = () => navigate('/user');
+  const handleGoToReservations = () => navigate('/user/reservations');
+  const handleGoToFavorites = () => navigate('/user/favorites');
+
+  // Get current view from URL
+  const getCurrentView = () => {
+    const path = location.pathname;
+    if (path.includes('/profile')) return 'profile';
+    if (path.includes('/reservations')) return 'reservations';
+    if (path.includes('/favorites')) return 'favorites';
+    return 'parking-lots';
+  };
+
+  const currentView = getCurrentView();
+
+  // Utility functions
+  const getSlotZone = (slotName) => {
+    const slotNumber = parseInt(slotName.substring(1));
+    if (slotNumber <= 10) return 'zone-1';
+    if (slotNumber <= 20) return 'zone-2';
+    return 'zone-3';
+  };
+
+  // Filtered parking lots for search
+  const filteredParkingLots = useMemo(() => {
+    if (!parkingLots) return [];
+    
+    return parkingLots.filter(lot => {
+      const matchesSearch = lot.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           lot.address.toLowerCase().includes(searchTerm.toLowerCase());
+      return matchesSearch;
+    }).sort((a, b) => {
+      switch (sortBy) {
+        case "name": return a.name.localeCompare(b.name);
+        case "available": return b.availableSlots - a.availableSlots;
+        case "price": return a.pricing.hourly - b.pricing.hourly;
+        default: return 0;
+      }
+    });
+  }, [parkingLots, searchTerm, sortBy]);
+
+  // Event handlers
+  const handleParkingLotSelect = (lot) => {
+    console.log('🏢 Selected parking lot:', lot);
+    console.log('🎯 Slots in parking lot:', lot.slots);
+    setCurrentLot(lot);
+    setViewMode("slots");
+    if (onSelectParkingLot) {
+      onSelectParkingLot(lot);
+    }
+  };
+
+  const handleBackToLots = () => {
+    setViewMode("lots");
+    setCurrentLot(null);
+  };
+
+  const toggleFavorite = (lotId) => {
+    setFavorites(prev => 
+      prev.includes(lotId) 
+        ? prev.filter(id => id !== lotId)
+        : [...prev, lotId]
+    );
+  };
+
+  const handleSlotClick = (slotData) => {
+    if (slotData.status === 'available') {
+      onReserveSlot(slotData);
+    }
+  };
+
+  const handleCloseDropdown = () => {
+    // Handle dropdown close logic
+  };
+
+  // Load favorites from localStorage on mount
+  useEffect(() => {
+    const savedFavorites = localStorage.getItem(`favorites_${currentUser?.id}`);
+    if (savedFavorites) {
+      setFavorites(JSON.parse(savedFavorites));
+    }
+  }, [currentUser]);
+
+  // Save favorites to localStorage when they change
+  useEffect(() => {
+    if (currentUser?.id) {
+      localStorage.setItem(`favorites_${currentUser.id}`, JSON.stringify(favorites));
+    }
+  }, [favorites, currentUser]);
+
+  // Countdown timer for reserved slot
+  useEffect(() => {
+    let interval;
+    if (countdown > 0) {
+      interval = setInterval(() => {
+        setCountdown(prev => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [countdown]);
+
+  // Main content views
+  const renderParkingLotsView = () => {
+    if (viewMode === "slots" && selectedParkingLot) {
+      return (
+        <ParkingSlotsView
+          parkingLot={selectedParkingLot}
+          parkingSlots={selectedParkingLot.slots || []}
+          onReserveSlot={onReserveSlot}
+          onBack={() => setViewMode("lots")}
+          onSlotClick={onReserveSlot}
+          notification={notification}
+          isLoading={isLoading}
+          statusFilter={statusFilter}
+          zoneFilter={zoneFilter}
+          sortBy={sortBy}
+          onStatusFilterChange={setStatusFilter}
+          onZoneFilterChange={setZoneFilter}
+          onSortChange={setSortBy}
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
+          currentUser={currentUser}
+        />
+      );
+    }
+
+    return (
+      <div className="parking-lots-content">
+        <div className="search-filter-bar">
+          <div className="search-input-container">
+            <input
+              type="text"
+              placeholder="Search parking lots..."
+              className="search-input"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="parking-lots-grid">
+          {filteredParkingLots.length === 0 ? (
+            <div className="no-parking-lots">
+              <p>No parking lots available at the moment.</p>
+            </div>
+          ) : (
+            filteredParkingLots.map(lot => (
+              <ParkingLotCard
+                key={lot._id}
+                lot={lot}
+                onSelect={() => handleParkingLotSelect(lot)}
+                isFavorite={favorites.includes(lot._id)}
+                onToggleFavorite={() => toggleFavorite(lot._id)}
+              />
+            ))
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderReservationsView = () => {
+    return (
+      <div className="reservations-content">
+        <div className="search-filter-bar">
+          <div className="search-input-container">
+            <input
+              type="text"
+              placeholder="Search reservations..."
+              className="search-input"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="reservations-list">
+          {userReservations.length === 0 ? (
+            <div className="no-reservations">
+              <p>You don't have any reservations yet.</p>
+              <p>Go to Parking Lots tab to make a reservation.</p>
+            </div>
+          ) : (
+            userReservations.map(reservation => (
+              <ReservationCard
+                key={reservation._id}
+                reservation={reservation}
+                onViewDetails={(res) => setSelectedReservation(res)}
+                onAddHours={(res) => {
+                  setSelectedReservation(res);
+                  setShowAddHoursModal(true);
+                }}
+              />
+            ))
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderFavoritesView = () => {
+    const favoriteLots = parkingLots.filter(lot => favorites.includes(lot._id));
+    
+    return (
+      <div className="favorites-content">
+        <div className="search-filter-bar">
+          <div className="search-input-container">
+            <input
+              type="text"
+              placeholder="Search favorite lots..."
+              className="search-input"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="parking-lots-grid">
+          {favoriteLots.length == 0 ? (
+            <div className="no-favorites">
+              <p>You haven't marked any parking lots as favorites yet.</p>
+              <p>Go to Parking Lots and click the ❤️ icon to add favorites.</p>
+            </div>
+          ) : (
+            favoriteLots.map(lot => (
+              <ParkingLotCard
+                key={lot._id}
+                parkingLot={lot}
+                onSelect={() => handleParkingLotSelect(lot)}
+                isFavorite={true}
+                onToggleFavorite={() => toggleFavorite(lot._id)}
+              />
+            ))
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // Routes for user sub-pages
+  const renderUserRoutes = () => {
+    return (
+      <Routes>
+        <Route path="/" element={renderParkingLotsView()} />
+        <Route path="/reservations" element={renderReservationsView()} />
+        <Route path="/favorites" element={renderFavoritesView()} />
+        <Route 
+          path="/profile" 
+          element={
+            <ProfilePage
+              currentUser={currentUser}
+              onLogout={onLogout}
+              notification={notification}
+              onUpdateProfile={onUpdateProfile}
+              onBackToParkingLots={handleBackToParkingLots}
+            />
+          } 
+        />
+      </Routes>
+    );
+  };
+
+  // Special layout for profile page
+  if (currentView === "profile") {
+    return (
+      <Layout
+        currentUser={currentUser}
+        onLogout={onLogout}
+        selectedView={currentView}
+        notification={notification}
+        onCloseDropdown={handleCloseDropdown}
+        onGoToProfile={handleGoToProfile}
+      >
+        {renderUserRoutes()}
+      </Layout>
+    );
+  }
+
+  return (
+    <Layout
+      currentUser={currentUser}
+      onLogout={onLogout}
+      selectedView={currentView}
+      notification={notification}
+      onCloseDropdown={handleCloseDropdown}
+      onGoToProfile={handleGoToProfile}
+    >
+      <div className="page-content">
+        {renderUserRoutes()}
+      </div>
+
+      {/* Modals */}
+      {showAddHoursModal && (
+        <AddHoursModal
+          reservation={selectedReservation}
+          onClose={() => setShowAddHoursModal(false)}
+          onSave={(hours) => {
+            console.log(`Adding ${hours} hours to reservation`);
+            setShowAddHoursModal(false);
+          }}
+        />
+      )}
+    </Layout>
+  );
+}
+
+export default UserPage;

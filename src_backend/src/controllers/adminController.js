@@ -181,9 +181,100 @@ const deleteParkingLot = async (req, res) => {
   }
 };
 
+// Get all users for admin
+const getAllUsersAdmin = async (req, res) => {
+  try {
+    const users = await User.find()
+      .select('-password') // Exclude password field
+      .sort({ createdAt: -1 });
+
+    res.json({
+      success: true,
+      data: { users }
+    });
+
+  } catch (error) {
+    console.error('Get users error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to get users',
+      error: error.message
+    });
+  }
+};
+
+// Update user status (activate/deactivate)
+const updateUserStatus = async (req, res) => {
+  try {
+    const { status } = req.body;
+    const userId = req.params.id;
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    user.status = status;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: `User ${status === 'active' ? 'activated' : 'deactivated'} successfully`,
+      data: { user: user.toObject({ transform: (doc, ret) => { delete ret.password; return ret; } }) }
+    });
+
+  } catch (error) {
+    console.error('Update user status error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update user status',
+      error: error.message
+    });
+  }
+};
+
+// Update user role
+const updateUserRole = async (req, res) => {
+  try {
+    const { role } = req.body;
+    const userId = req.params.id;
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    user.role = role;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: 'User role updated successfully',
+      data: { user: user.toObject({ transform: (doc, ret) => { delete ret.password; return ret; } }) }
+    });
+
+  } catch (error) {
+    console.error('Update user role error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update user role',
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   createParkingLot,
   getAllParkingLotsAdmin,
   updateParkingLot,
-  deleteParkingLot
+  deleteParkingLot,
+  getAllUsersAdmin,
+  updateUserStatus,
+  updateUserRole
 };

@@ -51,7 +51,7 @@ function ParkingLotCard({
           </div>
         </div>
         
-        {showActions && (
+        {/* {showActions && (
           <button 
             className={`favorite-btn ${isFavorite ? 'active' : ''}`}
             onClick={(e) => {
@@ -61,7 +61,7 @@ function ParkingLotCard({
           >
             {isFavorite ? '❤️' : '🤍'}
           </button>
-        )}
+        )} */}
       </div>
 
       {/* Location */}

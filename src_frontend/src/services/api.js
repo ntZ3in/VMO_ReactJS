@@ -117,14 +117,25 @@ export const reservationAPI = {
     return toAppFormat(res, (d) => ({ reservation: d?.reservation || d }));
   },
 
-  extendReservation: async (token, reservationId, hours) => {
+  extendReservation: async (token, reservationId, data) => {
     const res = await fetch(`${API_BASE_URL}/reservations/${reservationId}/extend`, {
       method: 'PUT',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ hours }),
+      body: JSON.stringify(data),
+    });
+    return toAppFormat(res, (d) => ({ reservation: d?.reservation || d }));
+  },
+
+  cancelReservation: async (token, reservationId) => {
+    const res = await fetch(`${API_BASE_URL}/reservations/${reservationId}/cancel`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
     });
     return toAppFormat(res, (d) => ({ reservation: d?.reservation || d }));
   },
@@ -163,7 +174,7 @@ export const adminAPI = {
       headers: { Authorization: `Bearer ${token}` },
     });
     return toAppFormat(res, (d) => ({
-      parkingLots: d?.parkingLots || d?.data || d || [],
+      parkingLots: d?.data?.parkingLots || d?.parkingLots || d?.data || d || [],
     }));
   },
 
@@ -185,5 +196,39 @@ export const adminAPI = {
       headers: { Authorization: `Bearer ${token}` },
     });
     return toAppFormat(res, (d) => d);
+  },
+
+  // User Management APIs
+  getAllUsers: async (token) => {
+    const res = await fetch(`${API_BASE_URL}/admin/users`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return toAppFormat(res, (d) => ({
+      users: d?.data?.users || d?.users || d?.data || d || [],
+    }));
+  },
+
+  updateUserStatus: async (token, userId, status) => {
+    const res = await fetch(`${API_BASE_URL}/admin/users/${userId}/status`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ status }),
+    });
+    return toAppFormat(res, (d) => ({ user: d?.user || d?.data?.user || d }));
+  },
+
+  updateUserRole: async (token, userId, role) => {
+    const res = await fetch(`${API_BASE_URL}/admin/users/${userId}/role`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ role }),
+    });
+    return toAppFormat(res, (d) => ({ user: d?.user || d?.data?.user || d }));
   },
 };

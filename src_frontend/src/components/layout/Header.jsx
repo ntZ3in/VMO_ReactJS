@@ -36,7 +36,7 @@ function Header({ currentUser, onLogout, selectedView, onGoToProfile }) {
       case 'profile':
         return 'My Profile';
       default:
-        return 'Parking Lots';
+        return '';
     }
   };
 

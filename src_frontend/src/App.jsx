@@ -7,7 +7,7 @@ import AdminPage from './components/admin/AdminPage';
 import AdminLayout from './components/layout/AdminLayout';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import './App.css';
-import { authAPI, parkingAPI, reservationAPI } from './services/api';
+import { authAPI, parkingAPI, reservationAPI, adminAPI } from './services/api';
 
 function App() {
   return (
@@ -38,6 +38,10 @@ function AppContent() {
     if (currentUser) {
       loadParkingLots();
       loadUserReservations();
+      // Load users if admin
+      if (currentUser.role === 'admin') {
+        loadUsers();
+      }
     }
   }, [currentUser]);
 
@@ -114,6 +118,37 @@ function AppContent() {
         return;
       }
       console.error('❌ Load reservations error:', error?.message || error);
+    }
+  };
+
+  // Function to load users (for admin)
+  const loadUsers = async () => {
+    const token = localStorage.getItem('token');
+    if (!token || !currentUser || currentUser.role !== 'admin') {
+      console.log('🔍 loadUsers skipped - token:', !!token, 'currentUser:', currentUser?.role);
+      return;
+    }
+    
+    console.log('🔍 loadUsers starting...');
+    try {
+      const response = await adminAPI.getAllUsers(token);
+      console.log('📋 Load users response:', response);
+      
+      if (response?.success) {
+        const users = Array.isArray(response.data) 
+          ? response.data 
+          : Array.isArray(response.data?.users)
+            ? response.data.users
+            : [];
+        setUserList(users);
+        console.log('✅ Users loaded:', users.length);
+      }
+    } catch (error) {
+      console.error('❌ Load users error:', error);
+      setNotification({
+        type: 'error',
+        message: 'Failed to load users'
+      });
     }
   };
 
@@ -315,6 +350,54 @@ function AppContent() {
     ));
   };
 
+  // Handle user status update (for admin)
+  const handleUpdateUserStatus = async (userId, newStatus) => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await adminAPI.updateUserStatus(token, userId, newStatus);
+      
+      if (response.success) {
+        setUserList(prev => prev.map(user => 
+          user._id === userId ? { ...user, status: newStatus } : user
+        ));
+        setNotification({
+          type: 'success',
+          message: 'User status updated successfully!'
+        });
+      }
+    } catch (error) {
+      console.error('❌ Update user status error:', error);
+      setNotification({
+        type: 'error',
+        message: error.message || 'Failed to update user status'
+      });
+    }
+  };
+
+  // Handle user role update (for admin)
+  const handleUpdateUserRole = async (userId, newRole) => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await adminAPI.updateUserRole(token, userId, newRole);
+      
+      if (response.success) {
+        setUserList(prev => prev.map(user => 
+          user._id === userId ? { ...user, role: newRole } : user
+        ));
+        setNotification({
+          type: 'success',
+          message: 'User role updated successfully!'
+        });
+      }
+    } catch (error) {
+      console.error('❌ Update user role error:', error);
+      setNotification({
+        type: 'error',
+        message: error.message || 'Failed to update user role'
+      });
+    }
+  };
+
   // Show notification
   const showNotification = (message, type = 'info') => {
     setNotification({ message, type });
@@ -391,6 +474,7 @@ function AppContent() {
                 isLoading={isLoading}
                 onUpdateProfile={handleUpdateProfile}
                 onSelectParkingLot={handleSelectParkingLot}
+                showNotification={showNotification}
               />
             </ProtectedRoute>
           }
@@ -407,6 +491,8 @@ function AppContent() {
                   userList={userList}
                   parkingLots={parkingLots}
                   onLogout={handleLogout}
+                  onUpdateUserStatus={handleUpdateUserStatus}
+                  onUpdateUserRole={handleUpdateUserRole}
                   notification={notification}
                 />
               </div>

@@ -76,8 +76,12 @@ const parkingLotSchema = new mongoose.Schema({
 
 // Update capacity when slots change
 parkingLotSchema.pre('save', function(next) {
-  this.capacity.available = this.slots.filter(slot => slot.status === 'available').length;
-  this.capacity.occupied = this.slots.filter(slot => slot.status === 'occupied').length;
+  const availableSlots = this.slots.filter(slot => slot.status === 'available').length;
+  const occupiedSlots = this.slots.filter(slot => slot.status === 'occupied').length;
+  const reservedSlots = this.slots.filter(slot => slot.status === 'reserved').length;
+  
+  this.capacity.available = availableSlots;
+  this.capacity.occupied = occupiedSlots + reservedSlots; // Count both occupied and reserved as "occupied" for display
   next();
 });
 

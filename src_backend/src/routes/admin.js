@@ -3,7 +3,10 @@ const {
   createParkingLot,
   getAllParkingLotsAdmin,
   updateParkingLot,
-  deleteParkingLot
+  deleteParkingLot,
+  getAllUsersAdmin,
+  updateUserStatus,
+  updateUserRole
 } = require('../controllers/adminController');
 const { protect, adminOnly } = require('../middleware/auth');
 
@@ -17,5 +20,10 @@ router.post('/parking-lots', createParkingLot);
 router.get('/parking-lots', getAllParkingLotsAdmin);
 router.put('/parking-lots/:id', updateParkingLot);
 router.delete('/parking-lots/:id', deleteParkingLot);
+
+// User management
+router.get('/users', getAllUsersAdmin);
+router.put('/users/:id/status', updateUserStatus);
+router.put('/users/:id/role', updateUserRole);
 
 module.exports = router;

@@ -8,12 +8,18 @@ function UserManagement({ userList, onUpdateUserStatus, onUpdateUserRole, curren
   const [sortBy, setSortBy] = useState('name');
   const [loading, setLoading] = useState(false);
 
+  // Debug logging
+  console.log('🔍 UserManagement - userList:', userList);
+  console.log('🔍 UserManagement - userList length:', userList?.length);
+  console.log('🔍 UserManagement - currentUser:', currentUser);
+
   // Filter users based on search and filters
-  const filteredUsers = userList
+  const filteredUsers = (userList || [])
     .filter(user => {
-      const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           user.username.toLowerCase().includes(searchTerm.toLowerCase());
+      const searchLower = searchTerm.toLowerCase();
+      const matchesSearch = (user.fullName || user.name || '').toLowerCase().includes(searchLower) ||
+                           (user.email || '').toLowerCase().includes(searchLower) ||
+                           (user.username || '').toLowerCase().includes(searchLower);
       
       const matchesStatus = statusFilter === 'all' || user.status === statusFilter;
       const matchesRole = roleFilter === 'all' || user.role === roleFilter;
@@ -23,15 +29,15 @@ function UserManagement({ userList, onUpdateUserStatus, onUpdateUserRole, curren
     .sort((a, b) => {
       switch (sortBy) {
         case 'name':
-          return a.name.localeCompare(b.name);
+          return (a.fullName || a.name || '').localeCompare(b.fullName || b.name || '');
         case 'email':
-          return a.email.localeCompare(b.email);
+          return (a.email || '').localeCompare(b.email || '');
         case 'role':
-          return a.role.localeCompare(b.role);
+          return (a.role || '').localeCompare(b.role || '');
         case 'status':
-          return a.status.localeCompare(b.status);
+          return (a.status || '').localeCompare(b.status || '');
         case 'createdAt':
-          return new Date(b.createdAt) - new Date(a.createdAt);
+          return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
         default:
           return 0;
       }
@@ -70,16 +76,25 @@ function UserManagement({ userList, onUpdateUserStatus, onUpdateUserRole, curren
   };
 
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('vi-VN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    if (!dateString) return 'Unknown';
+    try {
+      return new Date(dateString).toLocaleDateString('vi-VN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (error) {
+      return 'Invalid date';
+    }
   };
 
   const getUserStats = () => {
+    if (!userList || !Array.isArray(userList)) {
+      return { total: 0, active: 0, inactive: 0, admins: 0, users: 0 };
+    }
+    
     const total = userList.length;
     const active = userList.filter(user => user.status === 'active').length;
     const inactive = userList.filter(user => user.status === 'inactive').length;
@@ -178,9 +193,15 @@ function UserManagement({ userList, onUpdateUserStatus, onUpdateUserRole, curren
 
       {/* Users Table */}
       <div className="users-table-container">
-        {filteredUsers.length === 0 ? (
+        {!userList || userList.length === 0 ? (
+          <div className="no-users">
+            <p>Loading users... If this persists, there may be no users in the system.</p>
+            <p>Debug info: userList = {JSON.stringify(userList)}</p>
+          </div>
+        ) : filteredUsers.length === 0 ? (
           <div className="no-users">
             <p>No users found matching your criteria.</p>
+            <p>Total users available: {userList.length}</p>
           </div>
         ) : (
           <table className="users-table">
@@ -197,38 +218,38 @@ function UserManagement({ userList, onUpdateUserStatus, onUpdateUserRole, curren
             </thead>
             <tbody>
               {filteredUsers.map(user => (
-                <tr key={user.id} className={user.id === currentUser?.id ? 'current-user' : ''}>
+                <tr key={user._id || user.id} className={(user._id || user.id) === currentUser?.id ? 'current-user' : ''}>
                   <td>
                     <div className="user-info">
                       <div className="user-avatar">
-                        {user.name.charAt(0).toUpperCase()}
+                        {(user.fullName || user.name || user.username || 'U').charAt(0).toUpperCase()}
                       </div>
                       <div className="user-details">
-                        <div className="user-name">{user.name} {user.surname}</div>
-                        <div className="user-username">@{user.username}</div>
+                        <div className="user-name">{user.fullName || user.name || 'Unknown'}</div>
+                        <div className="user-username">@{user.username || 'unknown'}</div>
                       </div>
                     </div>
                   </td>
                   <td>
                     <div className="contact-info">
-                      <div className="email">{user.email}</div>
-                      <div className="phone">{user.phone}</div>
+                      <div className="email">{user.email || 'No email'}</div>
+                      <div className="phone">{user.phone || 'No phone'}</div>
                     </div>
                   </td>
                   <td>
                     <select 
-                      value={user.role}
-                      onChange={(e) => handleRoleChange(user.id, e.target.value)}
-                      disabled={loading || user.id === currentUser?.id}
-                      className={`role-select ${user.role}`}
+                      value={user.role || 'user'}
+                      onChange={(e) => handleRoleChange(user._id || user.id, e.target.value)}
+                      disabled={loading || (user._id || user.id) === currentUser?.id}
+                      className={`role-select ${user.role || 'user'}`}
                     >
                       <option value="user">User</option>
                       <option value="admin">Admin</option>
                     </select>
                   </td>
                   <td>
-                    <span className={`status-badge ${user.status}`}>
-                      {user.status}
+                    <span className={`status-badge ${user.status || 'active'}`}>
+                      {user.status || 'active'}
                     </span>
                   </td>
                   <td>
@@ -245,10 +266,10 @@ function UserManagement({ userList, onUpdateUserStatus, onUpdateUserRole, curren
                     <div className="action-buttons">
                       <button
                         onClick={() => handleStatusChange(
-                          user.id, 
+                          user._id || user.id, 
                           user.status === 'active' ? 'inactive' : 'active'
                         )}
-                        disabled={loading || user.id === currentUser?.id}
+                        disabled={loading || (user._id || user.id) === currentUser?.id}
                         className={`status-toggle-btn ${user.status === 'active' ? 'deactivate' : 'activate'}`}
                       >
                         {user.status === 'active' ? 'Deactivate' : 'Activate'}

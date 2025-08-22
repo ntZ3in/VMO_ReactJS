@@ -3,6 +3,11 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const authRoute = require('./src/routes/auth');
+const parkingRoute = require('./src/routes/parking');
+const reservationsRoute = require('./src/routes/reservations');
+const adminRoute = require('./src/routes/admin');
+
 require('dotenv').config();
 
 const connectDB = require('./src/config/database');
@@ -27,10 +32,10 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // Routes
-app.use('/api/auth', require('./src/routes/auth'));
-app.use('/api/parking', require('./src/routes/parking'));
-app.use('/api/reservations', require('./src/routes/reservations'));
-app.use('/api/admin', require('./src/routes/admin'));
+app.use('/api/auth', authRoute);
+app.use('/api/parking', parkingRoute);
+app.use('/api/reservations', reservationsRoute);
+app.use('/api/admin', adminRoute);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'Parking Management API is running!', timestamp: new Date().toISOString() });

@@ -54,15 +54,16 @@
   background: linear-gradient(135deg, #3b82f6, #1d4ed8);
   color: white;
   border: none;
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.5rem;
+  padding: 8px 16px;
+  border-radius: 6px;
   font-weight: 600;
+  font-size: 13px;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 6px;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .add-parking-btn:hover {
@@ -72,6 +73,41 @@
 }
 
 .add-parking-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.refresh-btn {
+  background: #10b981;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.refresh-btn:hover {
+  background: #059669;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px -8px rgba(16, 185, 129, 0.5);
+}
+
+.refresh-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
   transform: none;
@@ -88,11 +124,54 @@
 }
 
 /* Statistics Cards */
+.stats-grid,
 .parking-stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 24px;
   margin-bottom: 32px;
+}
+
+.stat-card {
+  background: white;
+  padding: 24px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+.stat-card .stat-icon {
+  font-size: 2.5rem;
+  margin-bottom: 16px;
+  display: block;
+}
+
+.stat-card .stat-content h3 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #1a202c;
+  margin: 0 0 8px 0;
+}
+
+.stat-card .stat-content p {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #64748b;
+  margin: 0 0 4px 0;
+  letter-spacing: 0.05em;
+}
+
+.stat-card .stat-content small {
+  font-size: 0.75rem;
+  color: #94a3b8;
 }
 
 .parking-stat-card {
@@ -216,7 +295,7 @@
 /* Chỉnh sửa search section để nằm cùng hàng với filters */
 .search-and-filters {
   display: flex;
-  gap: 20px;
+  gap: 10px;
   align-items: end;
   flex-wrap: wrap;
 }
@@ -280,6 +359,47 @@
   color: #6b7280;
 }
 
+/* Filter Bar Layout */
+.parking-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: white;
+  padding: 20px 24px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.parking-filters .filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 60px;
+  flex-shrink: 1;
+}
+
+.parking-filters .search-input {
+  width: 140px;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.parking-filters .search-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.parking-filters .header-actions {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
 .filters-section {
   display: flex;
   gap: 20px;
@@ -291,7 +411,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 120px;
+  min-width: 60px;
 }
 
 .filter-group label {
@@ -301,12 +421,12 @@
 }
 
 .filter-select {
-  height: 40px; /* Đảm bảo cùng chiều cao với search input */
-  padding: 0 12px;
-  border: 2px solid #e5e7eb; /* Cùng border với search input */
-  border-radius: 8px;
-  background: #f9fafb; /* Cùng background với search input */
-  font-size: 14px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: white;
+  font-size: 12px;
   color: #374151;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -835,9 +955,19 @@
 }
 
 /* Responsive Design */
-@media (max-width: 1024px) {
+@media (max-width: 1200px) {
+  .stats-grid,
   .parking-stats-grid {
     grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .stats-grid,
+  .parking-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
   }
   
   .search-and-filters {

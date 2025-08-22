@@ -30,14 +30,14 @@ function ParkingManagement({ currentUser }) {
         // Convert backend data to frontend format
         const formattedLots = response.data.parkingLots.map(lot => ({
           id: lot._id,
-          name: lot.name,
-          address: `${lot.address.street}, ${lot.address.city}`,
-          city: lot.address.city || 'Unknown',
-          totalSlots: lot.capacity.total,
-          occupiedSlots: lot.capacity.occupied,
-          hourlyRate: lot.pricing.hourly,
+          name: lot.name || 'Unknown',
+          address: `${lot.address?.street || 'Unknown'}, ${lot.address?.city || 'Unknown'}`,
+          city: lot.address?.city || 'Unknown',
+          totalSlots: lot.capacity?.total || 0,
+          occupiedSlots: lot.capacity?.occupied || 0,
+          hourlyRate: lot.pricing?.hourly || 0,
           revenue: 0, // TODO: Calculate from reservations
-          status: lot.status,
+          status: lot.status || 'unknown',
           createdAt: lot.createdAt
         }));
         
@@ -264,25 +264,13 @@ function ParkingManagement({ currentUser }) {
   };
 
   return (
-    <div className="parking-management">
-      {/* ← THÊM HEADER VỚI ADD BUTTON */}
-      <div className="page-header">
-        <div className="header-left">
-          <h1>Parking Management</h1>
-          {parkingLots.length > 0 && (
-            <p className="subtitle">Manage your parking lots and monitor operations</p>
-          )}
-        </div>
-        <div className="header-right">
-          <button 
-            className="btn btn-primary add-parking-btn"
-            onClick={() => setShowAddModal(true)}
-            disabled={loading}
-          >
-            <span className="btn-icon">+</span>
-            Add Parking Lot
-          </button>
-        </div>
+    <div className="parking-management" style={{ padding: '24px', background: '#f8fafc', minHeight: '100vh' }}>
+      {/* Header */}
+      <div className="parking-management-header">
+        <h2>Parking Management</h2>
+        {parkingLots.length > 0 && (
+          <p>Manage your parking lots and monitor operations</p>
+        )}
       </div>
 
       {/* Notification - Di chuyển lên trên */}
@@ -330,16 +318,16 @@ function ParkingManagement({ currentUser }) {
         <div className="stat-card">
           <div className="stat-icon">💰</div>
           <div className="stat-content">
-            <h3>{stats.totalRevenue.toLocaleString()} đ</h3>
+            <h3>{(stats.totalRevenue || 0).toLocaleString()} đ</h3>
             <p>TOTAL REVENUE</p>
             <small>This month</small>
           </div>
         </div>
       </div>
 
-      {/* ← EXISTING FILTERS - Giữ nguyên */}
-      <div className="filters-section">
-        <div className="search-box">
+      {/* Filters Section with Add Button */}
+      <div className="parking-filters">
+        <div className="filter-group">
           <input
             type="text"
             placeholder="Search parking lots..."
@@ -349,7 +337,7 @@ function ParkingManagement({ currentUser }) {
           />
         </div>
 
-        <div className="filters">
+        <div className="filter-group">
           <select 
             value={cityFilter} 
             onChange={(e) => setCityFilter(e.target.value)}
@@ -360,7 +348,9 @@ function ParkingManagement({ currentUser }) {
               <option key={city} value={city}>{city}</option>
             ))}
           </select>
+        </div>
 
+        <div className="filter-group">
           <select 
             value={statusFilter} 
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -370,7 +360,9 @@ function ParkingManagement({ currentUser }) {
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
+        </div>
 
+        <div className="filter-group">
           <select 
             value={sortBy} 
             onChange={(e) => setSortBy(e.target.value)}
@@ -382,6 +374,26 @@ function ParkingManagement({ currentUser }) {
             <option value="occupiedSlots">Sort By Occupancy</option>
             <option value="revenue">Sort By Revenue</option>
           </select>
+        </div>
+
+        <div className="header-actions">
+          <div className="action-buttons">
+            <button 
+              className="refresh-btn"
+              onClick={loadParkingLots}
+              disabled={loading}
+              title="Refresh data"
+            >
+              🔄 Refresh
+            </button>
+            <button 
+              className="add-parking-btn"
+              onClick={() => setShowAddModal(true)}
+              disabled={loading}
+            >
+              Add Parking Lot
+            </button>
+          </div>
         </div>
       </div>
 
@@ -449,7 +461,7 @@ function ParkingManagement({ currentUser }) {
                   <td>
                     <div className="capacity-info">
                       <strong>{lot.totalSlots} slots</strong>
-                      <small>{lot.hourlyRate.toLocaleString()} đ/hour</small>
+                      <small>{(lot.hourlyRate || 0).toLocaleString()} đ/hour</small>
                     </div>
                   </td>
                   <td>
@@ -459,16 +471,16 @@ function ParkingManagement({ currentUser }) {
                         <div 
                           className="occupancy-fill"
                           style={{ 
-                            width: `${(lot.occupiedSlots / lot.totalSlots) * 100}%` 
+                            width: `${lot.totalSlots > 0 ? (lot.occupiedSlots / lot.totalSlots) * 100 : 0}%` 
                           }}
                         ></div>
                       </div>
-                      <small>{Math.round((lot.occupiedSlots / lot.totalSlots) * 100)}%</small>
+                      <small>{lot.totalSlots > 0 ? Math.round((lot.occupiedSlots / lot.totalSlots) * 100) : 0}%</small>
                     </div>
                   </td>
                   <td>
                     <div className="revenue-info">
-                      <strong>{lot.revenue.toLocaleString()} đ</strong>
+                      <strong>{(lot.revenue || 0).toLocaleString()} đ</strong>
                       <small>This month</small>
                     </div>
                   </td>
